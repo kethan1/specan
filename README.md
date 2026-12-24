@@ -7,20 +7,33 @@ What the spectrum analyzers [hackrf-specan](https://github.com/kethan1/hackrf-sp
 | `specan::core` | Signal processing, spectrum layouts, band plans, spur rejection |
 | `specan::display` | Traces, waterfall and axes, reduced to pixels |
 | `specan::recording` | Recording files and their playback |
+| `specan::ui` | The window: plots, panels, recordings |
 | `specan::testing` | Signals, spectra and files for tests |
+
+## Writing a program
+
+Add this repository as a submodule and link `specan::ui`:
+
+```cmake
+add_subdirectory(extern/specan)
+target_link_libraries(my-specan PRIVATE specan::ui)
+```
+
+Then implement `specan::ui::Receiver` for your radio and pass it to `specan::ui::run()`. A receiver describes the spectrum with a `SpectrumLayout`, delivers it to a `SpectrumConsumer`, and brings the panels with its controls.
 
 ## Building
 
-You need CMake 3.21, a C++20 compiler and FFTW 3, and Catch2 for the tests. On Ubuntu 26.04:
+You need CMake 3.21, a C++20 compiler, Qt 6.8 and FFTW 3, and Catch2 for the tests. On Ubuntu 26.04:
 
 ```sh
-sudo apt install build-essential cmake pkg-config libfftw3-dev catch2
+sudo apt install build-essential cmake pkg-config qt6-base-dev qt6-base-private-dev \
+    qt6-shadertools-dev libfftw3-dev catch2
 
 cmake -B build
 cmake --build build -j"$(nproc)"
 ctest --test-dir build
 ```
 
-`-DSPECAN_SANITIZE=address,undefined` or `thread` builds with sanitizers.
+`-DSPECAN_BUILD_GUI=OFF` does without Qt. `-DSPECAN_SANITIZE=address,undefined` or `thread` builds with sanitizers.
 
 Run `./format.sh` before you commit.

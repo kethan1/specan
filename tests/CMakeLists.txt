@@ -29,3 +29,18 @@ specan_add_tests(recording-tests
     recording/recorder_test.cpp
   LIBRARIES specan::recording
 )
+
+if (SPECAN_BUILD_GUI)
+  specan_add_tests(ui-tests
+    SOURCES
+      ui/main_window_test.cpp
+      ui/panel_test.cpp
+      ui/session_test.cpp
+      ui/settings_test.cpp
+      ui/theme_test.cpp
+      ui/view_state_test.cpp
+    LIBRARIES specan::ui
+    ENVIRONMENT QT_QPA_PLATFORM=offscreen
+  )
+  target_include_directories(ui-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+endif()

@@ -10,6 +10,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+option(SPECAN_BUILD_GUI "Build the user interface, which needs Qt" ON)
+
 list(APPEND CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/cmake)
 include(SpecanTarget)
 
@@ -20,6 +22,10 @@ add_subdirectory(src/specan/core)
 add_subdirectory(src/specan/display)
 add_subdirectory(src/specan/recording)
 add_subdirectory(src/specan/testing)
+
+if (SPECAN_BUILD_GUI)
+  add_subdirectory(src/specan/ui)
+endif()
 
 if (PROJECT_IS_TOP_LEVEL)
   enable_testing()
