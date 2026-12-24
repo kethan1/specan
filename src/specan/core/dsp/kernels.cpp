@@ -17,35 +17,79 @@ namespace {
 // Keeps log10 finite for bins that hold no power at all, such as those of a disconnected input.
 constexpr float MIN_POWER = 1e-20F;
 
+// Inlined into the kernels below, so that each clone gets its own copy.
+#if defined(__GNUC__)
+#define SPECAN_INLINE [[gnu::always_inline]] inline
+#else
+#define SPECAN_INLINE inline
+#endif
+
+template <typename T>
+SPECAN_INLINE void multiply(const T* in, const float* coefficients, float* result,
+                            std::size_t count) {
+    for (std::size_t n = 0; n < count; ++n) {
+        result[n] = static_cast<float>(in[n]) * coefficients[n];
+    }
+}
+
+template <typename Sample>
+SPECAN_INLINE std::complex<float> mean_of(std::span<const Sample> samples) {
+    // Keeps the sums of a chunk within 32 bits.
+    constexpr std::size_t CHUNK = std::size_t{1} << 15;
+
+    std::int64_t total_i = 0;
+    std::int64_t total_q = 0;
+    for (std::size_t start = 0; start < samples.size(); start += CHUNK) {
+        const std::size_t stop = std::min(start + CHUNK, samples.size());
+        std::int32_t sum_i = 0;
+        std::int32_t sum_q = 0;
+        for (std::size_t n = start; n < stop; ++n) {
+            sum_i += samples[n].i;
+            sum_q += samples[n].q;
+        }
+        total_i += sum_i;
+        total_q += sum_q;
+    }
+    const auto count = static_cast<float>(std::max<std::size_t>(samples.size(), 1));
+    return {static_cast<float>(total_i) / count, static_cast<float>(total_q) / count};
+}
+
+template <typename T> SPECAN_INLINE int peak_of(const T* in, std::size_t count) {
+    T low = 0;
+    T high = 0;
+    for (std::size_t n = 0; n < count; ++n) {
+        low = low < in[n] ? low : in[n];
+        high = high > in[n] ? high : in[n];
+    }
+    return std::max(-static_cast<int>(low), static_cast<int>(high));
+}
+
 } // namespace
 
 SPECAN_KERNEL
 void apply_window(std::span<const IqSample> samples, std::span<const float> window,
                   std::span<std::complex<float>> out) {
     assert(window.size() == samples.size() * 2 && out.size() == samples.size());
+    multiply(reinterpret_cast<const std::int8_t*>(samples.data()), window.data(),
+             reinterpret_cast<float*>(out.data()), window.size());
+}
 
-    const auto* in = reinterpret_cast<const std::int8_t*>(samples.data());
-    const float* coefficients = window.data();
-    auto* result = reinterpret_cast<float*>(out.data());
-    const std::size_t count = window.size();
-
-    for (std::size_t n = 0; n < count; ++n) {
-        result[n] = static_cast<float>(in[n]) * coefficients[n];
-    }
+SPECAN_KERNEL
+void apply_window(std::span<const WideIqSample> samples, std::span<const float> window,
+                  std::span<std::complex<float>> out) {
+    assert(window.size() == samples.size() * 2 && out.size() == samples.size());
+    multiply(reinterpret_cast<const std::int16_t*>(samples.data()), window.data(),
+             reinterpret_cast<float*>(out.data()), window.size());
 }
 
 SPECAN_KERNEL
 std::complex<float> mean(std::span<const IqSample> samples) {
-    assert(samples.size() < std::size_t{1} << 24); // keeps the sums within 32 bits
+    return mean_of(samples);
+}
 
-    std::int32_t sum_i = 0;
-    std::int32_t sum_q = 0;
-    for (const IqSample& sample : samples) {
-        sum_i += sample.i;
-        sum_q += sample.q;
-    }
-    const auto count = static_cast<float>(std::max<std::size_t>(samples.size(), 1));
-    return {static_cast<float>(sum_i) / count, static_cast<float>(sum_q) / count};
+SPECAN_KERNEL
+std::complex<float> mean(std::span<const WideIqSample> samples) {
+    return mean_of(samples);
 }
 
 SPECAN_KERNEL
@@ -72,6 +116,19 @@ void max_power(std::span<const std::complex<float>> spectrum, std::span<float> p
     for (std::size_t n = 0; n < count; ++n) {
         const float value = in[2 * n] * in[2 * n] + in[2 * n + 1] * in[2 * n + 1];
         peak[n] = peak[n] > value ? peak[n] : value;
+    }
+}
+
+SPECAN_KERNEL
+void add(std::span<const float> in, std::span<float> inout) {
+    assert(in.size() == inout.size());
+
+    const float* source = in.data();
+    float* sum = inout.data();
+    const std::size_t count = in.size();
+
+    for (std::size_t n = 0; n < count; ++n) {
+        sum[n] += source[n];
     }
 }
 
@@ -152,16 +209,12 @@ std::uint8_t max_level(std::span<const std::uint8_t> levels) {
 
 SPECAN_KERNEL
 int peak_magnitude(std::span<const IqSample> samples) {
-    const auto* in = reinterpret_cast<const std::int8_t*>(samples.data());
-    const std::size_t count = samples.size() * 2;
+    return peak_of(reinterpret_cast<const std::int8_t*>(samples.data()), samples.size() * 2);
+}
 
-    std::int8_t low = 0;
-    std::int8_t high = 0;
-    for (std::size_t n = 0; n < count; ++n) {
-        low = low < in[n] ? low : in[n];
-        high = high > in[n] ? high : in[n];
-    }
-    return std::max(-static_cast<int>(low), static_cast<int>(high));
+SPECAN_KERNEL
+int peak_magnitude(std::span<const WideIqSample> samples) {
+    return peak_of(reinterpret_cast<const std::int16_t*>(samples.data()), samples.size() * 2);
 }
 
 SPECAN_KERNEL

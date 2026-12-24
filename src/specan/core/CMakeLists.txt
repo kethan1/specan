@@ -4,9 +4,12 @@ add_library(specan-core STATIC
   bandplan/band_plan.cpp
   dsp/fft.cpp
   dsp/kernels.cpp
+  dsp/segment_power.cpp
   dsp/welch.cpp
   dsp/window.cpp
+  dsp/windowed_fft.cpp
   filter/spur_filter.cpp
+  spectrum/bin_map.cpp
   spectrum/spectrum_layout.cpp
   text/frequency_text.cpp
 )

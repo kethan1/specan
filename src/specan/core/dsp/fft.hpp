@@ -12,10 +12,18 @@ enum class FftDirection {
     inverse,
 };
 
+enum class FftPlanning {
+    // Picks an algorithm that is usually good.
+    quick,
+    // Tries many of them, which can take a second. Pays off for signals that never pause.
+    thorough,
+};
+
 // An unnormalized complex transform that owns its aligned buffers.
 class Fft {
   public:
-    explicit Fft(std::size_t size, FftDirection direction = FftDirection::forward);
+    explicit Fft(std::size_t size, FftDirection direction = FftDirection::forward,
+                 FftPlanning planning = FftPlanning::quick);
     ~Fft();
 
     Fft(Fft&&) noexcept;

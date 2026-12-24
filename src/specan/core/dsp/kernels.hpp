@@ -19,12 +19,16 @@ struct MinMax {
 // `window` holds one coefficient per component, i.e. each value twice.
 void apply_window(std::span<const IqSample> samples, std::span<const float> window,
                   std::span<std::complex<float>> out);
+void apply_window(std::span<const WideIqSample> samples, std::span<const float> window,
+                  std::span<std::complex<float>> out);
 
 [[nodiscard]] std::complex<float> mean(std::span<const IqSample> samples);
+[[nodiscard]] std::complex<float> mean(std::span<const WideIqSample> samples);
 
 void add_power(std::span<const std::complex<float>> spectrum, std::span<float> power);
 void max_power(std::span<const std::complex<float>> spectrum, std::span<float> power);
 
+void add(std::span<const float> in, std::span<float> inout);
 void scale(std::span<const float> in, float factor, std::span<float> out);
 
 // These accumulate powers. An accumulator of exactly zero counts as empty.
@@ -34,7 +38,9 @@ void blend(std::span<const float> in, float weight, std::span<float> inout);
 
 [[nodiscard]] MinMax min_max(std::span<const float> values);
 [[nodiscard]] std::uint8_t max_level(std::span<const std::uint8_t> levels);
+// The largest |I| or |Q|.
 [[nodiscard]] int peak_magnitude(std::span<const IqSample> samples);
+[[nodiscard]] int peak_magnitude(std::span<const WideIqSample> samples);
 
 void to_decibels(std::span<const float> power, std::span<float> decibels);
 

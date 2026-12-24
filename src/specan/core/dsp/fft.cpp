@@ -9,6 +9,8 @@
 namespace specan {
 namespace {
 
+constexpr double PLANNING_SECONDS = 1.0;
+
 // Everything in FFTW except executing a plan shares global state.
 std::mutex& planner_mutex() {
     static std::mutex mutex;
@@ -33,13 +35,15 @@ Buffer allocate(std::size_t size) {
 } // namespace
 
 struct Fft::Plan {
-    Plan(std::size_t size, FftDirection direction) : input(allocate(size)), output(allocate(size)) {
+    Plan(std::size_t size, FftDirection direction, FftPlanning planning)
+        : input(allocate(size)), output(allocate(size)) {
+        const int sign = direction == FftDirection::forward ? FFTW_FORWARD : FFTW_BACKWARD;
+        const unsigned effort = planning == FftPlanning::quick ? FFTW_ESTIMATE : FFTW_MEASURE;
+
         const std::lock_guard lock(planner_mutex());
-        // Measured plans take 200 ms to find and are at best 10 % faster at the sizes in use.
-        handle =
-            fftwf_plan_dft_1d(static_cast<int>(size), input.get(), output.get(),
-                              direction == FftDirection::forward ? FFTW_FORWARD : FFTW_BACKWARD,
-                              FFTW_ESTIMATE | FFTW_DESTROY_INPUT);
+        fftwf_set_timelimit(PLANNING_SECONDS);
+        handle = fftwf_plan_dft_1d(static_cast<int>(size), input.get(), output.get(), sign,
+                                   effort | FFTW_DESTROY_INPUT);
         if (handle == nullptr) {
             throw std::runtime_error("FFTW could not plan the transform");
         }
@@ -58,8 +62,8 @@ struct Fft::Plan {
     fftwf_plan handle = nullptr;
 };
 
-Fft::Fft(std::size_t size, FftDirection direction)
-    : size_(size), plan_(std::make_unique<Plan>(size, direction)) {}
+Fft::Fft(std::size_t size, FftDirection direction, FftPlanning planning)
+    : size_(size), plan_(std::make_unique<Plan>(size, direction, planning)) {}
 
 Fft::~Fft() = default;
 Fft::Fft(Fft&&) noexcept = default;

@@ -3,11 +3,14 @@ include(SpecanTests)
 specan_add_tests(core-tests
   SOURCES
     core/band_plan_test.cpp
+    core/bin_map_test.cpp
     core/frequency_text_test.cpp
+    core/segment_power_test.cpp
     core/spectrum_layout_test.cpp
     core/spur_filter_test.cpp
     core/welch_test.cpp
     core/window_test.cpp
+    core/windowed_fft_test.cpp
   LIBRARIES specan::core
 )
 
