@@ -9,10 +9,13 @@ namespace specan::test {
 template <typename Condition> bool process_events_until(Condition condition) {
     QElapsedTimer timer;
     timer.start();
-    while (!condition() && timer.elapsed() < 5000) {
+    while (timer.elapsed() < 5000) {
+        if (condition()) {
+            return true;
+        }
         QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
     }
-    return condition();
+    return false;
 }
 
 } // namespace specan::test
