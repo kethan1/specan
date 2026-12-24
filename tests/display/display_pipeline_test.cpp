@@ -141,6 +141,25 @@ TEST_CASE("new settings apply to everything after the next beginning", "[pipelin
     CHECK_THAT(level_with(false), WithinAbs(-30.0, 0.01));
 }
 
+TEST_CASE("the density is only part of a frame while it is shown", "[pipeline]") {
+    const auto layout = test::coarse_layout();
+    DisplayPipeline pipeline;
+    pipeline.begin(layout);
+    for (const bool show_density : {false, true, false}) {
+        pipeline.apply({.viewport = {.columns = 40}, .show_density = show_density});
+        pipeline.flush({});
+        sweep(pipeline, std::vector<float>(layout->bin_count, 1e-3F));
+        pipeline.apply({.viewport = {.columns = 40}, .show_density = show_density});
+        pipeline.flush({});
+
+        const DensityImage& density = pipeline.take_frame()->density;
+        REQUIRE(density.columns == (show_density ? 40 : 0));
+        if (show_density) {
+            CHECK(density.shades[30 * 40 + 7] == 255);
+        }
+    }
+}
+
 TEST_CASE("frames survive being read while others are written", "[pipeline]") {
     const auto layout = test::coarse_layout();
     DisplayPipeline pipeline;

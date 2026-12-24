@@ -13,6 +13,7 @@
 #include "specan/core/filter/spur_filter.hpp"
 #include "specan/core/spectrum/spectrum_consumer.hpp"
 #include "specan/display/column_reducer.hpp"
+#include "specan/display/density_history.hpp"
 #include "specan/display/trace_set.hpp"
 #include "specan/display/triple_buffer.hpp"
 #include "specan/display/viewport.hpp"
@@ -26,6 +27,7 @@ struct DisplaySettings {
     std::uint32_t average_length = 16;
     double waterfall_rows_per_second = 30.0;
     bool reject_spurs = false;
+    bool show_density = false;
     // Ignores new data, but still follows the viewport.
     bool frozen = false;
 
@@ -47,6 +49,8 @@ struct DisplayFrame {
     std::array<Trace, TRACE_KINDS> traces;
     std::vector<Peak> peaks;
     float noise_floor_db = 0.0F;
+    // Without columns unless it is shown.
+    DensityImage density;
     WaterfallImage waterfall;
 };
 
@@ -74,6 +78,7 @@ class DisplayPipeline final : public SpectrumConsumer {
 
     void adopt_settings();
     void reset_spur_filter();
+    void reset_density();
     void rebuild_view();
     void redraw();
     void reduce_changed_columns();
@@ -95,6 +100,7 @@ class DisplayPipeline final : public SpectrumConsumer {
     std::optional<SpurFilter> spur_filter_;
     TraceSet traces_;
     WaterfallHistory waterfall_;
+    std::optional<DensityHistory> density_;
     ColumnReducer view_;
     std::array<DisplayFrame::Trace, TRACE_KINDS> columns_;
     BinRange changed_bins_{0, 0};

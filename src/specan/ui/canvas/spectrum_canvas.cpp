@@ -11,6 +11,10 @@ namespace {
 constexpr float LINE_WIDTH = 1.2F;
 constexpr float FILL_OPACITY = 0.22F;
 
+constexpr std::size_t TRACES = 0;
+constexpr std::size_t DENSITY = 1;
+constexpr std::size_t PALETTE = 2;
+
 using Vector4 = std::array<float, 4>;
 
 // Mirrors the block in spectrum.frag.
@@ -23,6 +27,7 @@ struct alignas(16) Uniforms {
     float line_width;
     float fill;
     std::int32_t columns;
+    std::int32_t density_columns;
 };
 
 Vector4 to_vector(const QColor& color, float alpha = 1.0F) {
@@ -32,7 +37,8 @@ Vector4 to_vector(const QColor& color, float alpha = 1.0F) {
 } // namespace
 
 SpectrumCanvas::SpectrumCanvas(QWidget* parent)
-    : ShaderCanvas("spectrum.frag", {QRhiTexture::R32F}, sizeof(Uniforms), parent) {}
+    : ShaderCanvas("spectrum.frag", {QRhiTexture::R32F, QRhiTexture::R8, QRhiTexture::RGBA8},
+                   sizeof(Uniforms), parent) {}
 
 void SpectrumCanvas::set_frame(const DisplayFrame* frame) {
     frame_ = frame;
@@ -45,15 +51,31 @@ void SpectrumCanvas::set_levels(const LevelRange& levels) {
     update();
 }
 
+void SpectrumCanvas::set_palette(Palette palette) {
+    if (palette != palette_) {
+        palette_ = palette;
+        palette_is_uploaded_ = false;
+        update();
+    }
+}
+
 void SpectrumCanvas::forget_textures() {
     frame_is_uploaded_ = false;
+    palette_is_uploaded_ = false;
     columns_ = 0;
 }
 
 void SpectrumCanvas::prepare(QRhiResourceUpdateBatch& updates) {
     if (frame_ != nullptr && !frame_is_uploaded_) {
         upload_traces(updates);
+        upload_density(updates);
         frame_is_uploaded_ = true;
+    }
+    if (!palette_is_uploaded_) {
+        const QImage image = render_palette(palette_);
+        resize_texture(PALETTE, image.size());
+        updates.uploadTexture(&texture(PALETTE), image);
+        palette_is_uploaded_ = true;
     }
 
     const QSize size = renderTarget()->pixelSize();
@@ -66,6 +88,8 @@ void SpectrumCanvas::prepare(QRhiResourceUpdateBatch& updates) {
         .line_width = LINE_WIDTH * static_cast<float>(devicePixelRatioF()),
         .fill = FILL_OPACITY,
         .columns = columns_,
+        .density_columns =
+            frame_ == nullptr ? 0 : static_cast<std::int32_t>(frame_->density.columns),
     };
     for (std::size_t n = 0; n < TRACE_KINDS; ++n) {
         const bool visible = frame_ != nullptr && columns_ > 0 && !frame_->traces[n].empty();
@@ -77,7 +101,7 @@ void SpectrumCanvas::prepare(QRhiResourceUpdateBatch& updates) {
 
 void SpectrumCanvas::upload_traces(QRhiResourceUpdateBatch& updates) {
     columns_ = static_cast<int>(frame_->viewport.columns);
-    resize_texture(0, QSize(columns_, static_cast<int>(TRACE_KINDS)));
+    resize_texture(TRACES, QSize(columns_, static_cast<int>(TRACE_KINDS)));
 
     std::vector<QRhiTextureUploadEntry> uploads;
     for (std::size_t n = 0; n < TRACE_KINDS; ++n) {
@@ -94,7 +118,23 @@ void SpectrumCanvas::upload_traces(QRhiResourceUpdateBatch& updates) {
 
     QRhiTextureUploadDescription description;
     description.setEntries(uploads.begin(), uploads.end());
-    updates.uploadTexture(&texture(0), description);
+    updates.uploadTexture(&texture(TRACES), description);
+}
+
+void SpectrumCanvas::upload_density(QRhiResourceUpdateBatch& updates) {
+    const DensityImage& density = frame_->density;
+    if (density.columns == 0) {
+        return;
+    }
+    const QSize size(static_cast<int>(density.columns), static_cast<int>(DensityImage::LEVELS));
+    resize_texture(DENSITY, size);
+
+    QRhiTextureSubresourceUploadDescription upload(density.shades.data(),
+                                                   static_cast<quint32>(density.shades.size()));
+    upload.setDataStride(static_cast<quint32>(density.columns));
+    upload.setSourceSize(size);
+    updates.uploadTexture(&texture(DENSITY),
+                          QRhiTextureUploadDescription(QRhiTextureUploadEntry(0, 0, upload)));
 }
 
 } // namespace specan::ui

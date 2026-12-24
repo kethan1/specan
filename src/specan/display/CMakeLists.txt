@@ -1,5 +1,6 @@
 add_library(specan-display STATIC
   column_reducer.cpp
+  density_history.cpp
   display_pipeline.cpp
   noise_floor.cpp
   peak_finder.cpp

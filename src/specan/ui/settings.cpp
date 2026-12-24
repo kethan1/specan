@@ -51,6 +51,7 @@ Settings load_settings(const QSettings& store) {
                                                      settings.waterfall_rows_per_second, 1, 60);
     settings.palette = read_enum(store, "display/palette", settings.palette, PALETTES.back());
     settings.show_peaks = store.value("display/show_peaks", settings.show_peaks).toBool();
+    settings.show_density = store.value("display/show_density", settings.show_density).toBool();
 
     settings.region = read_enum(store, "bands/region", local_region(), Region::europe);
     settings.bands = read_flags(store, "bands/shown", settings.bands);
@@ -71,6 +72,7 @@ void save_settings(QSettings& store, const Settings& settings) {
     store.setValue("display/waterfall_rows_per_second", settings.waterfall_rows_per_second);
     store.setValue("display/palette", static_cast<int>(settings.palette));
     store.setValue("display/show_peaks", settings.show_peaks);
+    store.setValue("display/show_density", settings.show_density);
     store.setValue("bands/region", static_cast<int>(settings.region));
     store.setValue("bands/shown", to_bits(settings.bands));
     store.setValue("display/bottom_db", settings.levels.bottom_db);

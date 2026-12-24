@@ -248,4 +248,40 @@ void to_levels(std::span<const float> power, std::span<std::uint8_t> levels) {
     }
 }
 
+SPECAN_KERNEL
+void fold_counts(std::span<const float> kept, std::span<const float> gained,
+                 std::span<std::uint32_t> counts, std::span<float> shares) {
+    assert(kept.size() == counts.size() && gained.size() == counts.size() &&
+           shares.size() == counts.size());
+
+    const float* keep = kept.data();
+    const float* gain = gained.data();
+    std::uint32_t* count = counts.data();
+    float* share = shares.data();
+    const std::size_t columns = counts.size();
+
+    for (std::size_t n = 0; n < columns; ++n) {
+        share[n] = share[n] * keep[n] + static_cast<float>(static_cast<int>(count[n])) * gain[n];
+        count[n] = 0;
+    }
+}
+
+SPECAN_KERNEL
+void to_shades(std::span<const float> shares, std::span<std::uint8_t> shades) {
+    assert(shares.size() == shades.size());
+
+    constexpr float DECADES = 4.0F;
+    const float* source = shares.data();
+    std::uint8_t* result = shades.data();
+    const std::size_t count = shares.size();
+
+    for (std::size_t n = 0; n < count; ++n) {
+        const float value = source[n] > MIN_POWER ? source[n] : MIN_POWER;
+        float shade = 255.5F + 255.0F / DECADES * std::log10(value);
+        shade = shade > 0.0F ? shade : 0.0F;
+        shade = shade < 255.0F ? shade : 255.0F;
+        result[n] = static_cast<std::uint8_t>(static_cast<int>(shade));
+    }
+}
+
 } // namespace specan::kernels

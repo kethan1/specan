@@ -295,10 +295,12 @@ void MainWindow::apply_display() {
         .average_length = settings_.average_length,
         .waterfall_rows_per_second = settings_.waterfall_rows_per_second,
         .reject_spurs = session_.receiver().rejects_spurs(),
+        .show_density = settings_.show_density,
         .frozen = hold_->isChecked(),
     });
     spectrum_->set_levels(settings_.levels);
     spectrum_->set_peaks_visible(settings_.show_peaks);
+    spectrum_->set_palette(settings_.palette);
     waterfall_->set_levels(settings_.levels);
     waterfall_->set_palette(settings_.palette);
     sweep_visible_->setEnabled(view_.is_zoomed() && session_.player() == nullptr);

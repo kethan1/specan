@@ -47,4 +47,11 @@ void to_decibels(std::span<const float> power, std::span<float> decibels);
 // Packs decibels into a byte: 255 is 0 dB, and each step below is half a decibel.
 void to_levels(std::span<const float> power, std::span<std::uint8_t> levels);
 
+// Fades `shares` and adds the counts to them, which start over. Each column has its own weights.
+void fold_counts(std::span<const float> kept, std::span<const float> gained,
+                 std::span<std::uint32_t> counts, std::span<float> shares);
+
+// Packs shares from 0.0001 to 1 into a byte on a logarithmic scale.
+void to_shades(std::span<const float> shares, std::span<std::uint8_t> shades);
+
 } // namespace specan::kernels

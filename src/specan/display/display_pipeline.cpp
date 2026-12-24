@@ -55,6 +55,9 @@ void DisplayPipeline::update(std::uint32_t first_bin, std::span<const float> pow
     }
     traces_.update(first_bin, power);
     waterfall_.update(first_bin, power);
+    if (density_) {
+        density_->update(first_bin, power);
+    }
 
     const BinRange bins{first_bin, first_bin + power.size()};
     changed_bins_ = changed_bins_.size() == 0 ? bins
@@ -95,6 +98,7 @@ void DisplayPipeline::adopt_settings() {
 
     if (restart) {
         traces_.restart();
+        reset_density();
         redraw();
     }
     if (!settings) {
@@ -103,11 +107,15 @@ void DisplayPipeline::adopt_settings() {
     const bool same_view =
         settings->viewport == settings_.viewport && settings->traces == settings_.traces;
     const bool same_filter = settings->reject_spurs == settings_.reject_spurs;
+    const bool same_density = settings->show_density == settings_.show_density;
     settings_ = *settings;
 
     if (!same_filter) {
         reset_spur_filter();
         traces_.restart();
+    }
+    if (!same_filter || !same_density) {
+        reset_density();
     }
     traces_.select(settings_.traces);
     traces_.set_average_length(settings_.average_length);
@@ -123,12 +131,20 @@ void DisplayPipeline::reset_spur_filter() {
     }
 }
 
+void DisplayPipeline::reset_density() {
+    density_.reset();
+    if (settings_.show_density && layout_) {
+        density_.emplace(layout_->bin_count, view_);
+    }
+}
+
 void DisplayPipeline::rebuild_view() {
     if (!layout_) {
         return;
     }
     view_ = ColumnReducer(*layout_, settings_.viewport);
     waterfall_.set_view(view_);
+    reset_density();
 
     for (std::size_t n = 0; n < TRACE_KINDS; ++n) {
         columns_[n].resize(settings_.traces[n] ? view_.columns() : 0);
@@ -175,6 +191,11 @@ void DisplayPipeline::publish() {
     frame.noise_floor_db = estimate_noise_floor(columns_[static_cast<std::size_t>(choose_trace(
         {TraceKind::live, TraceKind::average, TraceKind::max_hold, TraceKind::min_hold}))]);
     waterfall_.draw(frame.waterfall);
+    if (density_) {
+        density_->draw(last_publish_, frame.density);
+    } else {
+        frame.density = {};
+    }
     frames_.publish();
 
     if (on_frame_) {

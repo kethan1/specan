@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QCheckBox>
 #include <QSpinBox>
 
 #include "specan/ui/panels/section.hpp"
@@ -23,6 +24,8 @@ class DisplayPanel final : public Section {
     void auto_scale_requested();
 
   private:
+    // Writes to `target`, which is one of the settings.
+    [[nodiscard]] QCheckBox* make_switch(const QString& name, bool& target);
     [[nodiscard]] QWidget* make_trace_switch(TraceKind kind, const QString& name);
     [[nodiscard]] QWidget* make_levels();
     [[nodiscard]] QSpinBox* make_level_box();

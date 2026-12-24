@@ -132,6 +132,10 @@ void SpectrumPlot::set_peaks_visible(bool visible) {
     overlay_->update();
 }
 
+void SpectrumPlot::set_palette(Palette palette) {
+    canvas_->set_palette(palette);
+}
+
 void SpectrumPlot::set_bands(std::vector<ServiceBand> bands) {
     bands_ = std::move(bands);
     band_rows_ = assign_rows(bands_);

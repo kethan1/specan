@@ -17,6 +17,7 @@ specan_add_tests(core-tests
 specan_add_tests(display-tests
   SOURCES
     display/column_reducer_test.cpp
+    display/density_history_test.cpp
     display/display_pipeline_test.cpp
     display/noise_floor_test.cpp
     display/peak_finder_test.cpp

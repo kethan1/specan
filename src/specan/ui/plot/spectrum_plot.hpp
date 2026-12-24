@@ -12,6 +12,7 @@
 #include "specan/display/display_pipeline.hpp"
 #include "specan/display/spectrum_axis.hpp"
 #include "specan/ui/canvas/level_range.hpp"
+#include "specan/ui/canvas/palette.hpp"
 #include "specan/ui/plot/view_state.hpp"
 
 namespace specan::ui {
@@ -33,6 +34,8 @@ class SpectrumPlot final : public QWidget {
     void set_frame(const DisplayFrame* frame);
     void set_levels(const LevelRange& levels);
     void set_peaks_visible(bool visible);
+    // Colors the density.
+    void set_palette(Palette palette);
     // Shown next to the other settings. Nothing is shown if it is empty.
     void set_sweep_time(const QString& text);
     // Shown in the plot until it is empty again.

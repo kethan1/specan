@@ -28,6 +28,8 @@ TEST_CASE("settings survive being saved", "[settings]") {
     settings.traces = {false, true, true, false};
     settings.levels = {.bottom_db = -95, .top_db = -20};
     settings.palette = Palette::viridis;
+    settings.show_peaks = false;
+    settings.show_density = true;
     settings.region = Region::europe;
     settings.bands = {true, false, true};
 

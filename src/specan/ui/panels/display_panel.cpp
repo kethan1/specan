@@ -59,24 +59,25 @@ DisplayPanel::DisplayPanel(Settings& settings, QWidget* parent)
     });
     add_row(tr("Waterfall"), join({palette, speed}));
 
-    auto* peaks = new QCheckBox(tr("Label peaks"));
-    peaks->setChecked(settings_.show_peaks);
-    connect(peaks, &QCheckBox::toggled, this, [this](bool checked) {
-        settings_.show_peaks = checked;
+    auto* density = make_switch(tr("Density"), settings_.show_density);
+    density->setToolTip(tr("Shows how often each level occurs, which reveals signals that take "
+                           "turns on a frequency."));
+    add_row(make_switch(tr("Label peaks"), settings_.show_peaks), density);
+}
+
+QCheckBox* DisplayPanel::make_switch(const QString& name, bool& target) {
+    auto* box = new QCheckBox(name);
+    box->setChecked(target);
+    connect(box, &QCheckBox::toggled, this, [this, &target](bool checked) {
+        target = checked;
         emit settings_changed();
     });
-    add_row(peaks);
+    return box;
 }
 
 QWidget* DisplayPanel::make_trace_switch(TraceKind kind, const QString& name) {
-    const auto index = static_cast<std::size_t>(kind);
-    auto* box = new QCheckBox(name);
-    box->setChecked(settings_.traces[index]);
+    auto* box = make_switch(name, settings_.traces[static_cast<std::size_t>(kind)]);
     add_swatch(*box, colors::trace(kind));
-    connect(box, &QCheckBox::toggled, this, [this, index](bool checked) {
-        settings_.traces[index] = checked;
-        emit settings_changed();
-    });
     return box;
 }
 

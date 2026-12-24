@@ -17,6 +17,7 @@ struct Settings {
     LevelRange levels;
     Palette palette = Palette::thermal;
     bool show_peaks = true;
+    bool show_density = false;
     Region region = Region::united_states;
     BandSelection bands{};
 
