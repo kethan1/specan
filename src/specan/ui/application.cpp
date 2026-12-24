@@ -1,7 +1,6 @@
 #include "specan/ui/application.hpp"
 
 #include <QApplication>
-#include <QCommandLineParser>
 
 #include "specan/ui/main_window.hpp"
 #include "specan/ui/settings.hpp"
@@ -17,20 +16,20 @@ int run(int argc, char* argv[], const Program& program) {
     QApplication::setApplicationVersion(program.version);
     apply_theme();
 
-    const QCommandLineOption simulate("simulate", QObject::tr("Use a simulated radio."));
     QCommandLineParser parser;
     parser.setApplicationDescription(program.description);
     parser.addHelpOption();
     parser.addVersionOption();
-    parser.addOption(simulate);
+    parser.addOption({SIMULATE_OPTION, QObject::tr("Use a simulated radio.")});
+    for (const QCommandLineOption& option : program.options) {
+        parser.addOption(option);
+    }
     parser.addPositionalArgument("recording", QObject::tr("Recording to open."), "[recording]");
     parser.process(app);
 
     QSettings store;
     MainWindow window(
-        [&](SpectrumConsumer& consumer) {
-            return program.make_receiver(consumer, store, parser.isSet(simulate));
-        },
+        [&](SpectrumConsumer& consumer) { return program.make_receiver(consumer, store, parser); },
         load_settings(store));
     window.resize(1280, 800);
     window.showMaximized();

@@ -9,8 +9,8 @@
 
 namespace specan {
 
-// Receives a spectrum piece by piece as it is measured or played back. All calls come from one
-// thread.
+// Receives a spectrum piece by piece as it is measured or played back. Calls may come from
+// different threads, but never overlap.
 class SpectrumConsumer {
   public:
     using TimePoint = std::chrono::steady_clock::time_point;
