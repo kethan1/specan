@@ -18,6 +18,7 @@ pkg_check_modules(FFTW3F REQUIRED IMPORTED_TARGET fftw3f)
 
 add_subdirectory(src/specan/core)
 add_subdirectory(src/specan/display)
+add_subdirectory(src/specan/recording)
 add_subdirectory(src/specan/testing)
 
 if (PROJECT_IS_TOP_LEVEL)

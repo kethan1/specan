@@ -22,3 +22,10 @@ specan_add_tests(display-tests
     display/waterfall_history_test.cpp
   LIBRARIES specan::display
 )
+
+specan_add_tests(recording-tests
+  SOURCES
+    recording/player_test.cpp
+    recording/recorder_test.cpp
+  LIBRARIES specan::recording
+)

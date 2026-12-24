@@ -6,6 +6,7 @@ What the spectrum analyzers [hackrf-specan](https://github.com/kethan1/hackrf-sp
 | --- | --- |
 | `specan::core` | Signal processing, spectrum layouts, band plans, spur rejection |
 | `specan::display` | Traces, waterfall and axes, reduced to pixels |
+| `specan::recording` | Recording files and their playback |
 | `specan::testing` | Signals, spectra and files for tests |
 
 ## Building
