@@ -12,6 +12,7 @@ add_library(specan-core STATIC
   spectrum/bin_map.cpp
   spectrum/spectrum_layout.cpp
   text/frequency_text.cpp
+  text/number_text.cpp
 )
 add_library(specan::core ALIAS specan-core)
 specan_configure_target(specan-core)

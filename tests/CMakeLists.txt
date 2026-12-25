@@ -5,6 +5,7 @@ specan_add_tests(core-tests
     core/band_plan_test.cpp
     core/bin_map_test.cpp
     core/frequency_text_test.cpp
+    core/number_text_test.cpp
     core/segment_power_test.cpp
     core/spectrum_layout_test.cpp
     core/spur_filter_test.cpp

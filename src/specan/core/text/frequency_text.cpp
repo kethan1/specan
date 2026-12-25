@@ -6,6 +6,8 @@
 #include <charconv>
 #include <cmath>
 
+#include "specan/core/text/number_text.hpp"
+
 namespace specan {
 namespace {
 
@@ -32,22 +34,20 @@ std::string normalize(std::string_view text) {
 std::optional<double> parse_frequency(std::string_view text, double default_unit_hz) {
     const std::string input = normalize(text);
 
-    double value = 0.0;
-    const auto [end, error] = std::from_chars(input.data(), input.data() + input.size(), value);
-    if (error != std::errc() || !std::isfinite(value) || value < 0) {
+    std::string_view suffix(input);
+    const std::optional<double> value = take_number(suffix);
+    if (!value || !std::isfinite(*value) || *value < 0) {
         return std::nullopt;
     }
-
-    const std::string_view suffix(end, input.data() + input.size());
     if (suffix.empty()) {
-        return value * default_unit_hz;
+        return *value * default_unit_hz;
     }
     if (suffix == "hz") {
         return value;
     }
     for (const Unit& unit : UNITS) {
         if (suffix.front() == unit.prefix && (suffix.size() == 1 || suffix.substr(1) == "hz")) {
-            return value * unit.scale;
+            return *value * unit.scale;
         }
     }
     return std::nullopt;
