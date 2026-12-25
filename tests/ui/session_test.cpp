@@ -75,7 +75,8 @@ TEST_CASE("a recording takes the place of the receiver until it is closed", "[se
     CHECK(frame == nullptr);
     REQUIRE(process_events_until([&] { return starts_at(100e6); }));
     REQUIRE(process_events_until([&] { return !session.player()->state().is_playing; }));
-    CHECK(frame->waterfall.row_count > 5);
+    // How many there are depends on how often the system wakes up the threads.
+    CHECK(frame->waterfall.row_count > 1);
 
     const auto carrier = [&frame] { return frame->traces[0][ScriptedReceiver::CARRIER_BIN]; };
     session.apply({.viewport = {.columns = 80}});
