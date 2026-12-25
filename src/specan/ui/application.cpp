@@ -1,6 +1,7 @@
 #include "specan/ui/application.hpp"
 
 #include <QApplication>
+#include <QSurfaceFormat>
 
 #include "specan/ui/main_window.hpp"
 #include "specan/ui/settings.hpp"
@@ -9,6 +10,12 @@
 namespace specan::ui {
 
 int run(int argc, char* argv[], const Program& program) {
+    // Without a request, drivers may offer an ancient version that lacks what the shaders need.
+    QSurfaceFormat format = QSurfaceFormat::defaultFormat();
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    QSurfaceFormat::setDefaultFormat(format);
+
     const QApplication app(argc, argv);
     QApplication::setOrganizationName(program.name);
     QApplication::setApplicationName(program.name);

@@ -36,13 +36,15 @@ void ShaderCanvas::initialize(QRhiCommandBuffer* commands) {
     create_pipeline();
 
     QRhiResourceUpdateBatch* updates = rhi_->nextResourceUpdateBatch();
-    updates->uploadStaticBuffer(clip_buffer_.get(), rhi_->clipSpaceCorrMatrix().constData());
+    updates->updateDynamicBuffer(clip_buffer_.get(), 0, MATRIX_BYTES,
+                                 rhi_->clipSpaceCorrMatrix().constData());
     commands->resourceUpdate(updates);
 }
 
 void ShaderCanvas::create_pipeline() {
+    // Never changes, but Direct3D 11 only has dynamic uniform buffers.
     clip_buffer_.reset(
-        rhi_->newBuffer(QRhiBuffer::Immutable, QRhiBuffer::UniformBuffer, MATRIX_BYTES));
+        rhi_->newBuffer(QRhiBuffer::Dynamic, QRhiBuffer::UniformBuffer, MATRIX_BYTES));
     clip_buffer_->create();
     uniform_buffer_.reset(
         rhi_->newBuffer(QRhiBuffer::Dynamic, QRhiBuffer::UniformBuffer, uniform_bytes_));

@@ -48,7 +48,7 @@ target_link_libraries(specan-ui
 qt_add_shaders(specan-ui specan-shaders
   PREFIX "/shaders"
   BASE shaders
-  GLSL "300es,330"
+  GLSL "300es,140,330"
   HLSL 50
   MSL 12
   FILES

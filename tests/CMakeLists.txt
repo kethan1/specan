@@ -48,4 +48,14 @@ if (SPECAN_BUILD_GUI)
     ENVIRONMENT QT_QPA_PLATFORM=offscreen
   )
   target_include_directories(ui-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+
+  # Qt only draws with Direct3D or Metal on a real desktop.
+  if (UNIX AND NOT APPLE)
+    set(DRAWING_PLATFORM QT_QPA_PLATFORM=offscreen)
+  endif()
+  specan_add_tests(drawing-tests
+    SOURCES ui/plot_test.cpp
+    LIBRARIES specan::ui
+    ENVIRONMENT ${DRAWING_PLATFORM}
+  )
 endif()
