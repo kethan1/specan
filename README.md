@@ -21,6 +21,27 @@ target_link_libraries(my-specan PRIVATE specan::ui)
 
 Then implement `specan::ui::Receiver` for your radio and pass it to `specan::ui::run()`. A receiver describes the spectrum with a `SpectrumLayout`, delivers it to a `SpectrumConsumer`, and brings the panels with its controls.
 
+## Packaging
+
+A program that has this repository in `extern/specan` gets packages for Linux, Windows and macOS from this job:
+
+```yaml
+jobs:
+  build:
+    uses: kethan1/specan/.github/workflows/program.yml@main
+    with:
+      program: hackrf-specan
+      radio: hackrf # or bladerf
+```
+
+The work is done by scripts that also run without GitHub:
+
+| Script | |
+| --- | --- |
+| `packaging/dependencies.sh` | Builds the libraries that go into a package |
+| `packaging/build.sh` | Builds, tests and packages the project in the current directory |
+| `packaging/try-appimage.sh` | Starts an AppImage in several Linux distributions |
+
 ## Building
 
 You need CMake 3.21, a C++20 compiler, Qt 6.8 and FFTW 3, and Catch2 for the tests. On Ubuntu 26.04:

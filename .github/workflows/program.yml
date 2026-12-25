@@ -1,0 +1,64 @@
+# Builds, tests and packages a program that has this repository as a submodule in extern/specan.
+name: Program
+
+on:
+  workflow_call:
+    inputs:
+      program:
+        description: The name of the program
+        type: string
+        required: true
+      radio:
+        description: The library that the program needs, which is either hackrf or bladerf
+        type: string
+        required: true
+
+jobs:
+  linux:
+    name: Linux
+    runs-on: ubuntu-latest
+    # Programs that are built here run wherever glibc is at least 2.28.
+    container: quay.io/pypa/manylinux_2_28_x86_64
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+      - uses: ./extern/specan/.github/actions/build
+        with:
+          program: ${{ inputs.program }}
+          radio: ${{ inputs.radio }}
+
+  distributions:
+    name: Linux distributions
+    needs: linux
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+      - uses: actions/download-artifact@v7
+        with:
+          name: ${{ inputs.program }}-Linux-X64
+      - run: extern/specan/packaging/try-appimage.sh ${{ inputs.program }}-x86_64.AppImage
+
+  others:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            runner: windows-latest
+          - name: macOS on Apple silicon
+            runner: macos-latest
+          - name: macOS on Intel
+            runner: macos-26-intel
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+      - uses: ./extern/specan/.github/actions/build
+        with:
+          program: ${{ inputs.program }}
+          radio: ${{ inputs.radio }}

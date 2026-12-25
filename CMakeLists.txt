@@ -13,6 +13,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 option(SPECAN_BUILD_GUI "Build the user interface, which needs Qt" ON)
 
 list(APPEND CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/cmake)
+include(SpecanProgram)
 include(SpecanTarget)
 
 find_package(PkgConfig REQUIRED)

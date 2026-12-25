@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=@PROGRAM_TITLE@
+Comment=@PROGRAM_COMMENT@
+Exec=@target@ %f
+Icon=@target@
+Categories=Science;Electronics;HamRadio;

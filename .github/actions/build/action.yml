@@ -1,0 +1,108 @@
+name: Build
+description: Builds and tests a project, and packages its program so that it runs elsewhere
+
+inputs:
+  program:
+    description: The program to package. Without one, the project is only tested
+    default: ""
+  radio:
+    description: The library that the program needs, which is either hackrf or bladerf
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Install packages on Linux
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        dnf install -q -y epel-release
+        dnf install -q -y --enablerepo=powertools bzip2 dbus-libs file fontconfig git \
+            libX11-xcb libxkbcommon-devel libxkbcommon-x11 mesa-libEGL-devel mesa-libGL-devel \
+            pkgconf-pkg-config xcb-util-cursor xcb-util-image xcb-util-keysyms \
+            xcb-util-renderutil xcb-util-wm
+
+    - name: Install packages on Windows
+      if: runner.os == 'Windows'
+      uses: msys2/setup-msys2@v2
+      with:
+        msystem: UCRT64
+        update: true
+        install: >-
+          git
+          mingw-w64-ucrt-x86_64-catch
+          mingw-w64-ucrt-x86_64-cmake
+          mingw-w64-ucrt-x86_64-fftw
+          mingw-w64-ucrt-x86_64-gcc
+          mingw-w64-ucrt-x86_64-hackrf
+          mingw-w64-ucrt-x86_64-libusb
+          mingw-w64-ucrt-x86_64-ninja
+          mingw-w64-ucrt-x86_64-pkgconf
+          mingw-w64-ucrt-x86_64-qt6-base
+          mingw-w64-ucrt-x86_64-qt6-shadertools
+
+    - name: Install packages on macOS
+      if: runner.os == 'macOS'
+      shell: bash
+      run: command -v pkg-config || brew install --quiet pkgconf
+
+    - name: Restore dependencies
+      id: cache
+      uses: actions/cache@v5
+      with:
+        path: build-dependencies
+        key: ${{ runner.os }}-${{ runner.arch }}-${{ inputs.radio }}-${{ hashFiles('**/packaging/dependencies.sh', '**/.github/actions/build/action.yml') }}
+
+    - name: Build dependencies
+      if: runner.os != 'Windows' && steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        "$GITHUB_ACTION_PATH/../../../packaging/dependencies.sh" \
+            "$PWD/build-dependencies/prefix" ${{ inputs.radio }}
+
+    - name: Build dependencies on Windows
+      if: runner.os == 'Windows' && steps.cache.outputs.cache-hit != 'true'
+      shell: msys2 {0}
+      run: |
+        mkdir -p build-dependencies/prefix
+        "$(cygpath -u "$GITHUB_ACTION_PATH")/../../../packaging/dependencies.sh" \
+            "$(cygpath -m "$PWD")/build-dependencies/prefix" ${{ inputs.radio }}
+
+    # The last release of Qt that supports glibc 2.28, and the first one for the current macOS SDK.
+    - name: Install Qt
+      if: runner.os != 'Windows' && steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        python=$(command -v python3.13 || command -v python3.12 || command -v python3)
+        "$python" -m venv build-dependencies/aqt
+        build-dependencies/aqt/bin/pip install -q aqtinstall==3.3.0
+        if [[ $RUNNER_OS == Linux ]]; then
+            qt=(linux desktop 6.8.3 linux_gcc_64 --archives icu qtbase qtshadertools)
+        else
+            qt=(mac desktop 6.10.3 clang_64 --archives qtbase qtshadertools)
+        fi
+        build-dependencies/aqt/bin/aqt install-qt "${qt[@]}" -m qtshadertools \
+            -O build-dependencies/qt
+
+    - name: Build, test and package
+      if: runner.os != 'Windows'
+      shell: bash
+      env:
+        QT_QPA_PLATFORM: ${{ runner.os == 'Linux' && 'offscreen' || '' }}
+      run: |
+        "$GITHUB_ACTION_PATH/../../../packaging/build.sh" build-dependencies ${{ inputs.program }}
+
+    - name: Build, test and package on Windows
+      if: runner.os == 'Windows'
+      shell: msys2 {0}
+      run: |
+        "$(cygpath -u "$GITHUB_ACTION_PATH")/../../../packaging/build.sh" build-dependencies \
+            ${{ inputs.program }}
+
+    - name: Upload the package
+      if: inputs.program != ''
+      uses: actions/upload-artifact@v6
+      with:
+        name: ${{ inputs.program }}-${{ runner.os }}-${{ runner.arch }}
+        path: dist
+        if-no-files-found: error
