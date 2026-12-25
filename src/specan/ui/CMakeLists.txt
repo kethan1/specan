@@ -1,6 +1,11 @@
+find_package(Qt6 6.8 REQUIRED COMPONENTS Gui ShaderTools Widgets)
+
 # QRhiWidget is public, but the QRhi classes it hands out are only declared in private headers.
-set(QT_NO_PRIVATE_MODULE_WARNING ON)
-find_package(Qt6 6.8 REQUIRED COMPONENTS Gui GuiPrivate ShaderTools Widgets)
+# Since Qt 6.10, those are a package of their own.
+if (Qt6_VERSION VERSION_GREATER_EQUAL 6.10)
+  set(QT_NO_PRIVATE_MODULE_WARNING ON)
+  find_package(Qt6 REQUIRED COMPONENTS GuiPrivate)
+endif()
 
 add_library(specan-ui STATIC
   application.cpp
